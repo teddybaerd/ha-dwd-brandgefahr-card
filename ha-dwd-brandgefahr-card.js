@@ -4,7 +4,7 @@
  * Datenquelle der Sensoren: Integration FL550/dwd_weather
  * Lizenz: MIT
  */
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 const INDIZES = {
   wbi: { titel: "Wald", icon: "mdi:forest", pfad: "wbx", muster: /waldbrand|woodland_fire/ },
@@ -14,6 +14,7 @@ const INDIZES = {
 const FARBEN = ["var(--disabled-color, #9e9e9e)", "#ffffcd", "#ffd879", "#ff8c39", "#e9161d", "#7f0126"];
 const TEXTE = ["keine Daten", "sehr gering", "gering", "mittel", "hoch", "sehr hoch"];
 const KARTEN_URL = "https://www.wettergefahren.de/DWD/warnungen/agrar";
+const KARTEN_URL_GROSS = "https://www.dwd.de/DWD/warnungen/agrar"; // Folgetage in voller Auflösung
 
 const AUSSCHNITT = 400; // Höhe des Zoom-Fensters bezogen auf 392 Pixel Breite
 // Einmessung der Deutschlandkarte, ermittelt an einem Bild mit 392 x 564 Pixeln
@@ -35,14 +36,18 @@ function kartenBasis(jetzt = new Date()) {
   return new Date(jetzt.getTime() - 5 * 3600000).toISOString().slice(0, 10);
 }
 
-function kartenUrl(index, datum, jetzt = new Date()) {
+/** Adressen der Karte in der Reihenfolge, in der sie probiert werden */
+function kartenUrls(index, datum, jetzt = new Date()) {
   const basis = kartenBasis(jetzt);
   const n = tageDazwischen(basis, datum);
   if (n < 0 || n > 4) return null;
   const p = INDIZES[index].pfad;
   // Zeitstempel je Stunde, damit der Browser keine alte Karte zeigt
   const stempel = jetzt.toISOString().slice(0, 13);
-  return `${KARTEN_URL}/${p}/${p}_stationen${n ? n + "kl" : ""}.png?t=${stempel}`;
+  const url = (server, datei) => `${server}/${p}/${p}_stationen${datei}.png?t=${stempel}`;
+  if (n === 0) return [url(KARTEN_URL, "")];
+  // Folgetage: erst das große Bild, ersatzweise das kleine
+  return [url(KARTEN_URL_GROSS, n), url(KARTEN_URL, `${n}kl`)];
 }
 
 const esc = (s) =>
@@ -67,6 +72,7 @@ class DwdBrandgefahrCard extends HTMLElement {
     if (!config.entity_wbi && !config.entity_glfi) {
       throw new Error("Bitte entity_wbi und/oder entity_glfi angeben");
     }
+    const alterFaktor = this._config?.zoom_factor;
     this._config = {
       title: "Brandgefahr",
       zone: "zone.home",
@@ -74,12 +80,16 @@ class DwdBrandgefahrCard extends HTMLElement {
       show_pin: true,
       zoom: "deutschland",
       zoom_factor: 2.5,
+      map_width: 300,
       ...config,
     };
     this._index = this._config.entity_wbi ? "wbi" : "glfi";
-    this._zoom = this._config.zoom === "standort";
+    // Wird im Editor der Zoomfaktor verstellt, zeigt die Vorschau direkt den Standort
+    const faktorGeaendert = alterFaktor !== undefined && alterFaktor !== this._config.zoom_factor;
+    this._zoom = faktorGeaendert || this._config.zoom === "standort";
     this._datum = null; // null = heute
     this._stand = null;
+    this._fehlt = new Set(); // Bildadressen, die sich nicht laden ließen
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._hass) this._render();
   }
@@ -160,8 +170,11 @@ class DwdBrandgefahrCard extends HTMLElement {
   }
 
   _karte(tag) {
-    const url = kartenUrl(this._index, tag.datum);
-    if (!url) return `<div class="hinweis">Für diesen Tag gibt es noch keine Karte.</div>`;
+    const urls = kartenUrls(this._index, tag.datum);
+    if (!urls) return `<div class="hinweis">Für diesen Tag gibt es noch keine Karte.</div>`;
+    const url = urls.find((u) => !this._fehlt.has(u));
+    if (!url) return `<div class="hinweis">DWD-Karte zurzeit nicht abrufbar.</div>`;
+    this._urls = urls;
     const zone = this._config.show_pin ? this._hass.states[this._config.zone] : null;
     const pin = zone ? pinPosition(zone.attributes.latitude, zone.attributes.longitude) : null;
     const zoom = this._zoom && pin;
@@ -172,8 +185,9 @@ class DwdBrandgefahrCard extends HTMLElement {
     const stil = zoom
       ? `width:${f * 100}%;left:${versatz(pin.x, f)}%;top:${versatz(pin.y, (f * BILD.hoehe) / AUSSCHNITT)}%`
       : "";
+    const breite = Math.min(Math.max(Number(this._config.map_width) || 300, 200), BILD.breite);
     return `
-      <div class="karte ${zoom ? "zoom" : ""}">
+      <div class="karte ${zoom ? "zoom" : ""}" style="max-width:${breite}px">
         <div class="flaeche" style="${stil}">
           <img src="${url}" alt="DWD-Karte ${INDIZES[this._index].titel}" referrerpolicy="no-referrer">
           ${pin ? `<ha-icon class="pin" icon="mdi:map-marker" style="left:${pin.x * 100}%;top:${pin.y * 100}%"></ha-icon>` : ""}
@@ -205,7 +219,14 @@ class DwdBrandgefahrCard extends HTMLElement {
     dialog?.addEventListener("click", () => dialog.close());
     const bild = flaeche?.querySelector("img");
     bild?.addEventListener("error", () => {
-      r.querySelector(".karte").innerHTML = `<div class="hinweis">DWD-Karte zurzeit nicht abrufbar.</div>`;
+      this._fehlt.add(bild.getAttribute("src"));
+      const ersatz = this._urls.find((u) => !this._fehlt.has(u));
+      if (ersatz) {
+        bild.src = ersatz;
+        dialog.querySelector("img").src = ersatz;
+      } else {
+        r.querySelector(".karte").innerHTML = `<div class="hinweis">DWD-Karte zurzeit nicht abrufbar.</div>`;
+      }
     });
     // Weicht das Seitenverhältnis ab, wäre der Pin falsch: dann ausblenden
     bild?.addEventListener("load", () => {
@@ -238,7 +259,7 @@ const STYLE = `
     font-size: 11px; opacity: .75; }
   .tag b { font-size: 18px; }
   .tag.aktiv { opacity: 1; outline: 2px solid var(--primary-color); outline-offset: 1px; }
-  .karte { position: relative; margin: 10px auto 0; max-width: 392px; overflow: hidden;
+  .karte { position: relative; margin: 10px auto 0; overflow: hidden;
     border-radius: 10px; background: #fff; }
   .karte.zoom { aspect-ratio: 392 / ${AUSSCHNITT}; }
   .flaeche { position: relative; width: 100%; cursor: zoom-in; }
@@ -264,7 +285,8 @@ const FELDER = {
   show_pin: "Standort-Pin anzeigen",
   zone: "Zone für den Pin",
   zoom: "Startansicht der Karte",
-  zoom_factor: "Zoomfaktor am Standort",
+  zoom_factor: "Zoomfaktor (Ansicht „Mein Standort“)",
+  map_width: "Maximale Kartenbreite in Pixeln",
 };
 
 class DwdBrandgefahrCardEditor extends HTMLElement {
@@ -292,13 +314,14 @@ class DwdBrandgefahrCardEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     this._form.data = { show_map: true, show_pin: true, zone: "zone.home", zoom: "deutschland",
-      zoom_factor: 2.5, ...this._config };
+      zoom_factor: 2.5, map_width: 300, ...this._config };
     this._form.schema = [
       { name: "title", selector: { text: {} } },
       { name: "entity_wbi", selector: { entity: { domain: "sensor" } } },
       { name: "entity_glfi", selector: { entity: { domain: "sensor" } } },
       { name: "show_map", selector: { boolean: {} } },
       { name: "show_pin", selector: { boolean: {} } },
+      { name: "map_width", selector: { number: { min: 200, max: 392, step: 4, mode: "slider" } } },
       { name: "zone", selector: { entity: { domain: "zone" } } },
       { name: "zoom", selector: { select: { mode: "dropdown", options: [
         { value: "deutschland", label: "Deutschland" },

@@ -6,6 +6,10 @@ Dashboard-Karte für Home Assistant: **Waldbrandgefahrenindex (WBI)** und **Gras
 
 [English version below](#english)
 
+![Vorschau der Karte mit Beispielwerten](https://raw.githubusercontent.com/teddybaerd/ha-dwd-brandgefahr-card/main/images/vorschau.png)
+
+*Vorschau mit Beispielwerten, Standort Berlin. Quelle: Deutscher Wetterdienst, Geobasisdaten © BKG.*
+
 ## Funktionen
 
 - Umschalter Wald / Grasland mit heutiger Gefahrenstufe
@@ -42,7 +46,8 @@ show_map: true                         # DWD-Karte anzeigen
 show_pin: true                         # Standort markieren
 zone: zone.home                        # Zone für den Pin
 zoom: deutschland                      # Startansicht: deutschland | standort
-zoom_factor: 2.5                         # 1.5 bis 6
+zoom_factor: 2.5                       # 1.5 bis 6, wirkt in der Ansicht „Mein Standort“
+map_width: 300                         # maximale Kartenbreite in Pixeln, 200 bis 392
 ```
 
 | Option | Standard | Beschreibung |
@@ -54,12 +59,14 @@ zoom_factor: 2.5                         # 1.5 bis 6
 | `show_pin` | `true` | Pin anzeigen |
 | `zone` | `zone.home` | Position des Pins |
 | `zoom` | `deutschland` | Startansicht |
-| `zoom_factor` | `2.5` | Vergrößerung am Standort |
+| `zoom_factor` | `2.5` | Vergrößerung in der Ansicht „Mein Standort“ (1.5 bis 6) |
+| `map_width` | `300` | Maximale Kartenbreite in Pixeln (200 bis 392) |
 
 ## Hinweise
 
-- Die Kartenbilder lädt dein Browser bzw. deine App direkt von `www.wettergefahren.de`. Der Server sieht dabei deine IP-Adresse. Die Zonen-Koordinaten werden nicht übertragen, der Pin wird lokal berechnet. Mit `show_map: false` wird nichts nachgeladen.
+- Die Kartenbilder lädt dein Browser bzw. deine App direkt von `www.wettergefahren.de` und `www.dwd.de`. Die Server sehen dabei deine IP-Adresse. Die Zonen-Koordinaten werden nicht übertragen, der Pin wird lokal berechnet. Mit `show_map: false` wird nichts nachgeladen.
 - Der DWD aktualisiert die Karten einmal täglich gegen 05:00 UTC. Außerhalb der Saison (in der Regel März bis Oktober) können Daten oder Karten fehlen.
+- Die Kartenbilder haben 392 × 564 Pixel, eine kleinere `map_width` wirkt schärfer. Lässt sich die große Karte eines Folgetags nicht laden, zeigt die Karte ersatzweise das halb so große Bild.
 - Der Pin ist eine Näherung. Weicht das Seitenverhältnis eines Kartenbildes ab, wird er ausgeblendet.
 - Inoffizielles Projekt, kein Angebot des DWD. Für Warnungen und Verbote gelten die Angaben der zuständigen Behörden.
 
@@ -67,7 +74,7 @@ zoom_factor: 2.5                         # 1.5 bis 6
 
 - Daten und Karten: **Quelle: Deutscher Wetterdienst** ([Copyright-Hinweise](https://www.dwd.de/copyright))
 - Geobasisdaten der Karten: © Bundesamt für Kartographie und Geodäsie ([bkg.bund.de](https://www.bkg.bund.de))
-- Die Bilder sind nicht Teil dieses Repositorys.
+- Die Kartenbilder werden nicht mitgeliefert. Nur das Vorschaubild zeigt eine DWD-Karte (innerhalb der Kartenansicht, mit Beispielwerten).
 - Idee der Kartendarstellung angeregt durch die [lovelace-nina-dwd-card](https://github.com/timmaurice/lovelace-nina-dwd-card) (eigenständiger Code)
 - Code: [MIT-Lizenz](LICENSE)
 
@@ -83,6 +90,6 @@ Home Assistant dashboard card for the German Weather Service (DWD) **forest fire
 
 **Installation:** add `https://github.com/teddybaerd/ha-dwd-brandgefahr-card` as a custom repository (type *Dashboard*) in the Marketplace/HACS, then reload your browser. Configuration options are listed above.
 
-**Privacy:** map images are loaded directly from `www.wettergefahren.de`; your zone coordinates stay local. Set `show_map: false` to disable external requests.
+**Privacy:** map images are loaded directly from `www.wettergefahren.de` and `www.dwd.de`; your zone coordinates stay local. Set `show_map: false` to disable external requests.
 
 **Data:** Source: Deutscher Wetterdienst. Map base data © BKG. Unofficial project. Code: MIT.
