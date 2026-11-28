@@ -1,4 +1,4 @@
-# DWD Brandgefahr Card
+# <img src="https://raw.githubusercontent.com/teddybaerd/ha-dwd-brandgefahr-card/main/images/icon.svg" alt="" width="40" align="top"> DWD Brandgefahr Card
 
 Dashboard-Karte für Home Assistant: **Waldbrandgefahrenindex (WBI)** und **Graslandfeuerindex (GLFI)** des Deutschen Wetterdienstes mit 5-Tage-Vorschau, Deutschlandkarte und Standort-Pin.
 
@@ -37,6 +37,12 @@ Die Integration [Deutscher Wetterdienst (FL550/dwd_weather)](https://github.com/
 
 ## Konfiguration
 
+Alle Optionen lassen sich im grafischen Editor einstellen:
+
+![Grafischer Editor mit Vorschau](https://raw.githubusercontent.com/teddybaerd/ha-dwd-brandgefahr-card/main/images/einstellungen.png)
+
+*Beispiel mit Standort Berlin. Quelle: Deutscher Wetterdienst, Geobasisdaten © BKG.*
+
 ```yaml
 type: custom:dwd-brandgefahr-card
 title: Brandgefahr                     # optional
@@ -74,7 +80,7 @@ map_width: 300                         # maximale Kartenbreite in Pixeln, 200 bi
 
 - Daten und Karten: **Quelle: Deutscher Wetterdienst** ([Copyright-Hinweise](https://www.dwd.de/copyright))
 - Geobasisdaten der Karten: © Bundesamt für Kartographie und Geodäsie ([bkg.bund.de](https://www.bkg.bund.de))
-- Die Kartenbilder werden nicht mitgeliefert. Nur das Vorschaubild zeigt eine DWD-Karte (innerhalb der Kartenansicht, mit Beispielwerten).
+- Die Kartenbilder werden nicht mitgeliefert. Nur die Bildschirmfotos zeigen eine DWD-Karte (innerhalb der Kartenansicht, mit Beispielstandort).
 - Idee der Kartendarstellung angeregt durch die [lovelace-nina-dwd-card](https://github.com/timmaurice/lovelace-nina-dwd-card) (eigenständiger Code)
 - Code: [MIT-Lizenz](LICENSE)
 
