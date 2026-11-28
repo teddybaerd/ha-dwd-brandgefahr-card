@@ -4,7 +4,7 @@
  * Datenquelle der Sensoren: Integration FL550/dwd_weather
  * Lizenz: MIT
  */
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 
 const INDIZES = {
   wbi: { titel: "Wald", icon: "mdi:forest", pfad: "wbx", muster: /waldbrand|woodland_fire/ },
@@ -157,7 +157,7 @@ class DwdBrandgefahrCard extends HTMLElement {
       <ha-card>
         <div class="kopf">
           <span class="titel">${esc(c.title)}</span>
-          <span class="stufe">${state ? `Heute: ${jetzt || "–"} / 5` : ""}</span>
+          <span class="stufe">${state ? `Heute Stufe ${jetzt || "–"} / 5` : ""}</span>
         </div>
         <div class="tabs">${tabs}</div>
         ${!state ? `<div class="hinweis">Sensor nicht gefunden: ${esc(entity)}</div>`
