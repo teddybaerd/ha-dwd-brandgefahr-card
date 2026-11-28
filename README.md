@@ -26,6 +26,13 @@ Die Integration [Deutscher Wetterdienst (FL550/dwd_weather)](https://github.com/
 
 **Marketplace bzw. HACS (benutzerdefiniertes Repository)**
 
+[![Repository im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=teddybaerd&repository=ha-dwd-brandgefahr-card&category=plugin)
+
+1. Button anklicken, das Hinzufügen des Repositorys bestätigen und **Installieren** wählen
+2. Browser bzw. App neu laden
+
+Alternativ ohne Button:
+
 1. Marketplace → *Add from link* (HACS: *Benutzerdefinierte Repositories*, Typ *Dashboard*)
 2. `https://github.com/teddybaerd/ha-dwd-brandgefahr-card` eintragen und installieren
 3. Browser bzw. App neu laden
@@ -107,7 +114,9 @@ Home Assistant dashboard card for the German Weather Service (DWD) **forest fire
 
 **Requirements:** the [FL550/dwd_weather](https://github.com/FL550/dwd_weather) integration including the fire index sensors.
 
-**Installation:** add `https://github.com/teddybaerd/ha-dwd-brandgefahr-card` as a custom repository (type *Dashboard*) in the Marketplace/HACS, then reload your browser. Configuration options are listed above.
+[![Open repository in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=teddybaerd&repository=ha-dwd-brandgefahr-card&category=plugin)
+
+**Installation:** use the button above or add `https://github.com/teddybaerd/ha-dwd-brandgefahr-card` as a custom repository (type *Dashboard*) in the Marketplace/HACS, then reload your browser. Configuration options are listed above.
 
 **Notifications (optional blueprint):** push message when a danger level at or above your threshold changes, with an optional all-clear (off by default). The messages are in German. Create two number helpers (0 to 5, step 1) first.
 
