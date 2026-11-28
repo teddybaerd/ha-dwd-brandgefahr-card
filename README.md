@@ -68,6 +68,19 @@ map_width: 300                         # maximale Kartenbreite in Pixeln, 200 bi
 | `zoom_factor` | `2.5` | Vergrößerung in der Ansicht „Mein Standort“ (1.5 bis 6) |
 | `map_width` | `300` | Maximale Kartenbreite in Pixeln (200 bis 392) |
 
+## Benachrichtigung (Blueprint, optional)
+
+Push-Meldung, sobald sich eine Gefahrenstufe ab der Schwelle (Standard 4) ändert, mit Vorschau der Folgetage. Die **Entwarnung** ist zuschaltbar (Standard: aus).
+
+[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fteddybaerd%2Fha-dwd-brandgefahr-card%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fteddybaerd%2Fdwd_brandgefahr_benachrichtigung.yaml)
+
+HACS installiert den Blueprint nicht mit der Karte. Manuell: Einstellungen → Automationen & Szenen → Blueprints → *Blueprint importieren* und diese Adresse einfügen: `https://github.com/teddybaerd/ha-dwd-brandgefahr-card/blob/main/blueprints/automation/teddybaerd/dwd_brandgefahr_benachrichtigung.yaml`
+
+1. Unter Einstellungen → Geräte & Dienste → Helfer zwei **Zahlen-Helfer** anlegen (Wald und Grasland), Minimum 0, Maximum 5, Schrittweite 1
+2. Aus dem Blueprint eine Automation erstellen, Sensoren, Helfer und Benachrichtigungsdienst (z. B. `notify.mobile_app_mein_handy`) eintragen
+
+Gemeldet wird nur, wenn sich ein Sensorwert ändert. Liefert der Sensor außerhalb der Saison keine Werte, kommt auch keine Entwarnung.
+
 ## Hinweise
 
 - Die Kartenbilder lädt dein Browser bzw. deine App direkt von `www.wettergefahren.de` und `www.dwd.de`. Die Server sehen dabei deine IP-Adresse. Die Zonen-Koordinaten werden nicht übertragen, der Pin wird lokal berechnet. Mit `show_map: false` wird nichts nachgeladen.
@@ -95,6 +108,10 @@ Home Assistant dashboard card for the German Weather Service (DWD) **forest fire
 **Requirements:** the [FL550/dwd_weather](https://github.com/FL550/dwd_weather) integration including the fire index sensors.
 
 **Installation:** add `https://github.com/teddybaerd/ha-dwd-brandgefahr-card` as a custom repository (type *Dashboard*) in the Marketplace/HACS, then reload your browser. Configuration options are listed above.
+
+**Notifications (optional blueprint):** push message when a danger level at or above your threshold changes, with an optional all-clear (off by default). The messages are in German. Create two number helpers (0 to 5, step 1) first.
+
+[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fteddybaerd%2Fha-dwd-brandgefahr-card%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fteddybaerd%2Fdwd_brandgefahr_benachrichtigung.yaml)
 
 **Privacy:** map images are loaded directly from `www.wettergefahren.de` and `www.dwd.de`; your zone coordinates stay local. Set `show_map: false` to disable external requests.
 

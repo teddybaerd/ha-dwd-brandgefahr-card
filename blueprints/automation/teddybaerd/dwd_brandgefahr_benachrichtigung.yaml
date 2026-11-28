@@ -1,0 +1,169 @@
+blueprint:
+  name: DWD Brandgefahr Benachrichtigung
+  description: >-
+    Push-Meldung, wenn sich der Waldbrandgefahrenindex oder der Graslandfeuerindex
+    des DWD ab einer einstellbaren Stufe ändert. Optional mit Entwarnung.
+    Benötigt die Integration FL550/dwd_weather und zwei Zahlen-Helfer
+    (Minimum 0, Maximum 5, Schrittweite 1).
+  domain: automation
+  author: teddybaerd (mit Unterstützung von Claude)
+  source_url: https://github.com/teddybaerd/ha-dwd-brandgefahr-card/blob/main/blueprints/automation/teddybaerd/dwd_brandgefahr_benachrichtigung.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    sensoren:
+      name: Sensoren und Helfer
+      icon: mdi:forest-outline
+      input:
+        sensor_wald:
+          name: Sensor Waldbrandgefahrenindex
+          selector:
+            entity:
+              filter:
+                domain: sensor
+        helfer_wald:
+          name: Helfer "zuletzt gemeldet" (Wald)
+          description: Zahlen-Helfer 0 bis 5. Nicht von Hand ändern.
+          selector:
+            entity:
+              filter:
+                domain: input_number
+        sensor_grasland:
+          name: Sensor Graslandfeuerindex
+          selector:
+            entity:
+              filter:
+                domain: sensor
+        helfer_grasland:
+          name: Helfer "zuletzt gemeldet" (Grasland)
+          description: Eigener Zahlen-Helfer 0 bis 5, nicht derselbe wie bei Wald.
+          selector:
+            entity:
+              filter:
+                domain: input_number
+    meldung:
+      name: Benachrichtigung
+      icon: mdi:bell-outline
+      input:
+        benachrichtigung:
+          name: Benachrichtigungsdienst
+          description: >-
+            Vollständiger Name der Aktion, z. B. notify.mobile_app_mein_handy
+            oder eine Notify-Gruppe.
+          selector:
+            text:
+        schwelle:
+          name: Meldung ab Stufe
+          default: 4
+          selector:
+            number:
+              min: 1
+              max: 5
+              step: 1
+              mode: slider
+        entwarnung:
+          name: Entwarnung senden
+          description: >-
+            Meldet, wenn die Stufe wieder unter die Schwelle fällt. Ist die Option
+            aus, wird die alte Meldung nur entfernt.
+          default: false
+          selector:
+            boolean:
+        dauerhaft:
+          name: Meldung bei Stufe 5 stehen lassen
+          description: Nur Android.
+          default: true
+          selector:
+            boolean:
+        dashboard_pfad:
+          name: Ziel beim Antippen
+          description: Dashboard-Pfad, z. B. /lovelace/wetter
+          default: /lovelace/0
+          selector:
+            text:
+
+mode: queued
+max: 5
+
+variables:
+  sensor_wald: !input sensor_wald
+  helfer_wald: !input helfer_wald
+  helfer_grasland: !input helfer_grasland
+  schwelle: !input schwelle
+  entwarnung: !input entwarnung
+  dauerhaft: !input dauerhaft
+  dashboard_pfad: !input dashboard_pfad
+  art: "{{ 'wald' if trigger.entity_id == sensor_wald else 'grasland' }}"
+  titel: "{{ 'Waldbrandgefahr' if art == 'wald' else 'Graslandfeuergefahr' }}"
+  helfer: "{{ helfer_wald if art == 'wald' else helfer_grasland }}"
+  stufe: "{{ trigger.to_state.state | int(0) }}"
+  alt: "{{ states(helfer) | int(0) }}"
+  stufenname: "{{ ['', 'sehr gering', 'gering', 'mittel', 'hoch', 'sehr hoch'][stufe] if stufe in [1, 2, 3, 4, 5] else '' }}"
+  # Bis zu vier Folgetage aus dem Attribut "data" des Sensors
+  vorschau: |-
+    {% for d in (state_attr(trigger.entity_id, 'data') or [])
+       if as_datetime(d.datetime).date() > now().date() and d.value is not none %}
+    {%- if loop.index <= 4 %}
+    {{ ['Mo','Di','Mi','Do','Fr','Sa','So'][as_datetime(d.datetime).weekday()] }} {{ as_datetime(d.datetime).strftime('%d.%m.') }}: Stufe {{ d.value }}
+    {%- endif %}
+    {%- endfor %}
+
+triggers:
+  - trigger: state
+    entity_id:
+      - !input sensor_wald
+      - !input sensor_grasland
+
+# Nur gültige Werte und echte Änderungen (unavailable/unknown ergeben 0)
+conditions:
+  - condition: template
+    value_template: "{{ stufe in [1, 2, 3, 4, 5] and stufe != alt }}"
+
+actions:
+  - choose:
+      # Gefahr ab Schwelle: melden
+      - conditions:
+          - condition: template
+            value_template: "{{ stufe >= schwelle }}"
+        sequence:
+          - action: !input benachrichtigung
+            data:
+              title: "🔥 {{ titel }}: Stufe {{ stufe }}"
+              message: |-
+                Heute Stufe {{ stufe }} von 5 ({{ stufenname }}){% if alt > 0 %}, vorher {{ alt }}{% endif %}.
+                {{ vorschau }}
+              data:
+                tag: "brandgefahr_{{ art }}"
+                importance: high
+                persistent: "{{ dauerhaft and stufe == 5 }}"
+                clickAction: "{{ dashboard_pfad }}"
+                url: "{{ dashboard_pfad }}"
+      # Wieder unter der Schwelle: alte Meldung entfernen, optional Entwarnung
+      - conditions:
+          - condition: template
+            value_template: "{{ alt >= schwelle }}"
+        sequence:
+          - action: !input benachrichtigung
+            data:
+              message: clear_notification
+              data:
+                tag: "brandgefahr_{{ art }}"
+          - if:
+              - condition: template
+                value_template: "{{ entwarnung }}"
+            then:
+              - action: !input benachrichtigung
+                data:
+                  title: "✅ Entwarnung: {{ titel }}"
+                  message: |-
+                    Heute nur noch Stufe {{ stufe }} von 5 ({{ stufenname }}), vorher {{ alt }}.
+                    {{ vorschau }}
+                  data:
+                    tag: "brandgefahr_{{ art }}"
+                    clickAction: "{{ dashboard_pfad }}"
+                    url: "{{ dashboard_pfad }}"
+  - action: input_number.set_value
+    target:
+      entity_id: "{{ helfer }}"
+    data:
+      value: "{{ stufe }}"
